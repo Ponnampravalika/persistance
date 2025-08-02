@@ -1,0 +1,79 @@
+import csv
+from datetime import datetime
+import mysql.connector
+
+# Connect to MySQL
+conn = mysql.connector.connect(
+    host="localhost",
+    user="root",
+    password="@@Aravind1$$",
+    database="imdb_movies_dataset_db"
+)
+cursor = conn.cursor()
+
+# Create Table
+create_table_query = """
+CREATE TABLE IF NOT EXISTS imdb_movies (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    movie_title VARCHAR(255),
+    release_date DATE,
+    imdb_rating FLOAT,
+    genre VARCHAR(255),
+    description TEXT,
+    director_name TEXT,
+    original_title VARCHAR(255),
+    status VARCHAR(100),
+    original_language VARCHAR(100),
+    budget BIGINT,
+    revenue BIGINT,
+    production_country VARCHAR(100),
+    release_year INT
+);
+"""
+try:
+    cursor.execute(create_table_query)
+    conn.commit()
+    print("Table 'imdb_movies' created or already exists.")
+except mysql.connector.Error as err:
+    print("Failed to create table:", err)
+    conn.close()
+    exit()
+
+# Read and Insert CSV Data
+with open('cleaned_movie_dataset.csv', mode='r', encoding='utf-8') as file:
+    reader = csv.DictReader(file)
+    for row in reader:
+        try:
+            values = (
+                row['movie_title'],
+                row['release_date'],
+                float(row['imdb_rating']),
+                row['genre'],
+                row['description'],
+                row['director_name'],
+                row['original_title'],
+                row['status'],
+                row['original_language'],
+                int(float(row['budget'])) if row['budget'] else None,
+                int(float(row['revenue'])) if row['revenue'] else None,
+                row['production_country'],
+                int(row['release_year'])
+            )
+
+            query = """
+                INSERT INTO imdb_movies (
+                    movie_title, release_date, imdb_rating, genre, description, director_name,
+                    original_title, status, original_language, budget, revenue,
+                    production_country, release_year
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """
+            cursor.execute(query, values)
+
+        except Exception as e:
+            print(f" Error inserting row: {e}")
+
+# Finalize
+conn.commit()
+cursor.close()
+conn.close()
+print("Data successfully inserted into MySQL table 'imdb_movies'")
